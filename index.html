@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Student Randomiser</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    p.description {
+      text-align: center;
+      margin-top: 0;
+      margin-bottom: 20px;
+      font-size: 0.9rem;
+      color: #555;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 150px;
+      padding: 10px;
+      font-size: 0.95rem;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      resize: vertical;
+      box-sizing: border-box;
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: #666;
+      margin-top: 5px;
+      margin-bottom: 15px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+
+    .controls button {
+      border: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      background: #1976d2;
+      color: #fff;
+      transition: transform 0.05s ease, box-shadow 0.1s ease, background 0.15s ease;
+    }
+
+    .controls button:hover {
+      background: #0f5ba7;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+      transform: translateY(-1px);
+    }
+
+    .controls button:active {
+      transform: translateY(0);
+      box-shadow: none;
+    }
+
+    .controls input[type="number"] {
+      width: 80px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 0.9rem;
+    }
+
+    .controls label {
+      font-size: 0.9rem;
+    }
+
+    .outputs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 15px;
+      margin-top: 20px;
+    }
+
+    .panel {
+      background: #fafafa;
+      border-radius: 10px;
+      padding: 12px 14px;
+      border: 1px solid #e0e0e0;
+    }
+
+    .panel h2 {
+      font-size: 1rem;
+      margin-top: 0;
+      margin-bottom: 8px;
+      border-bottom: 1px solid #ddd;
+      padding-bottom: 4px;
+    }
+
+    .panel ul {
+      list-style: none;
+      padding-left: 0;
+      margin: 0;
+    }
+
+    .panel ul li {
+      padding: 3px 0;
+      font-size: 0.9rem;
+      border-bottom: 1px dashed #eee;
+    }
+
+    .panel ul li:last-child {
+      border-bottom: none;
+    }
+
+    .group-title {
+      font-weight: bold;
+      margin-top: 6px;
+      margin-bottom: 4px;
+    }
+
+    .random-student {
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: #2e7d32;
+    }
+
+    .message {
+      font-size: 0.85rem;
+      color: #888;
+      margin-top: 5px;
+    }
+
+    @media (max-width: 600px) {
+      .controls {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Student Randomiser</h1>
+    <p class="description">
+      Enter your class list, one student per line. Then shuffle, create random groups, or pick a random student.
+    </p>
+
+    <label for="studentsInput"><strong>Student list</strong></label>
+    <textarea id="studentsInput" placeholder="Example:
+Alice
+Bob
+Charlie
+Dylan
+Emma"></textarea>
+    <div class="hint">Tip: one name per line is best.</div>
+
+    <div class="controls">
+      <button id="shuffleBtn">Randomise list</button>
+
+      <label for="groupSizeInput">Group size:</label>
+      <input type="number" id="groupSizeInput" min="1" value="2" />
+      <button id="groupsBtn">Create random groups</button>
+
+      <button id="pickBtn">Pick random student</button>
+    </div>
+
+    <div class="outputs">
+      <div class="panel">
+        <h2>Shuffled list</h2>
+        <ul id="shuffledList"></ul>
+        <div class="message" id="listMessage"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Groups</h2>
+        <div id="groupsOutput"></div>
+        <div class="message" id="groupsMessage"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Random student</h2>
+        <p class="random-student" id="randomStudentDisplay">–</p>
+        <div class="message" id="randomMessage"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Helper: get trimmed, non-empty list of students
+    function getStudents() {
+      const raw = document.getElementById("studentsInput").value || "";
+      return raw
+        .split(/\r?\n/)
+        .map(name => name.trim())
+        .filter(name => name.length > 0);
+    }
+
+    // Helper: Fisher–Yates shuffle
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    const shuffleBtn = document.getElementById("shuffleBtn");
+    const groupsBtn = document.getElementById("groupsBtn");
+    const pickBtn = document.getElementById("pickBtn");
+
+    const shuffledListEl = document.getElementById("shuffledList");
+    const listMessageEl = document.getElementById("listMessage");
+
+    const groupsOutputEl = document.getElementById("groupsOutput");
+    const groupsMessageEl = document.getElementById("groupsMessage");
+
+    const randomStudentDisplayEl = document.getElementById("randomStudentDisplay");
+    const randomMessageEl = document.getElementById("randomMessage");
+
+    shuffleBtn.addEventListener("click", () => {
+      const students = getStudents();
+      shuffledListEl.innerHTML = "";
+      listMessageEl.textContent = "";
+
+      if (students.length === 0) {
+        listMessageEl.textContent = "Please add at least one student first.";
+        return;
+      }
+
+      shuffle(students);
+
+      students.forEach(name => {
+        const li = document.createElement("li");
+        li.textContent = name;
+        shuffledListEl.appendChild(li);
+      });
+
+      listMessageEl.textContent = `Shuffled ${students.length} student(s).`;
+    });
+
+    groupsBtn.addEventListener("click", () => {
+      const students = getStudents();
+      groupsOutputEl.innerHTML = "";
+      groupsMessageEl.textContent = "";
+
+      if (students.length === 0) {
+        groupsMessageEl.textContent = "Please add some students before creating groups.";
+        return;
+      }
+
+      const groupSizeInput = document.getElementById("groupSizeInput");
+      const size = parseInt(groupSizeInput.value, 10);
+
+      if (isNaN(size) || size <= 0) {
+        groupsMessageEl.textContent = "Group size must be a positive number.";
+        return;
+      }
+
+      const studentCopy = shuffle(students.slice());
+      const groups = [];
+      for (let i = 0; i < studentCopy.length; i += size) {
+        groups.push(studentCopy.slice(i, i + size));
+      }
+
+      groups.forEach((group, index) => {
+        const groupTitle = document.createElement("div");
+        groupTitle.className = "group-title";
+        groupTitle.textContent = `Group ${index + 1}:`;
+        groupsOutputEl.appendChild(groupTitle);
+
+        const ul = document.createElement("ul");
+        group.forEach(student => {
+          const li = document.createElement("li");
+          li.textContent = student;
+          ul.appendChild(li);
+        });
+        groupsOutputEl.appendChild(ul);
+      });
+
+      groupsMessageEl.textContent =
+        `Created ${groups.length} group(s) from ${students.length} student(s).`;
+    });
+
+    pickBtn.addEventListener("click", () => {
+      const students = getStudents();
+      randomMessageEl.textContent = "";
+
+      if (students.length === 0) {
+        randomStudentDisplayEl.textContent = "–";
+        randomMessageEl.textContent = "Please add at least one student first.";
+        return;
+      }
+
+      const idx = Math.floor(Math.random() * students.length);
+      const chosen = students[idx];
+      randomStudentDisplayEl.textContent = chosen;
+      randomMessageEl.textContent = `Chosen randomly from ${students.length} student(s).`;
+    });
+  </script>
+</body>
+</html>
